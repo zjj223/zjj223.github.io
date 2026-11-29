@@ -275,7 +275,59 @@ function toast(msg) {
   el.textContent = msg; el.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
-const openProblem = (id) => { if (!NAV.work) return toast('线上副本没有做题页'); location.href = NAV.work + '?pid=' + id; };
+const openProblem = (id) => {
+  if (!NAV.work) return toast('线上副本没有做题页');
+  syncScroll();
+  saveCtx();
+  ctxFrozen = true;                       /* 位置已定格，后面卸载时的滚动归零不再覆盖 */
+  location.href = NAV.work + '?pid=' + id;
+};
+
+/* 记住当前浏览位置（筛选、第几页、滚动到哪），从做题页「返回」时原样还原 */
+const CTX_KEY = 'study.ctx.v1';
+try { history.scrollRestoration = 'manual'; } catch (e) {}   /* 滚动位置自己还原，别让浏览器插手 */
+let ctxTimer = null;
+let ctxReady = false;
+let ctxFrozen = false;   /* 点题跳转时先冻结一次快照，避免卸载阶段的 scroll 归零覆盖 */
+let lastY = 0;     /* 页面离开瞬间 scrollY 会被清成 0，所以位置以最后一次滚动事件为准 */
+let lastMy = 0;
+function syncScroll() {
+  if (ctxFrozen) return;
+  lastY = Math.round(window.scrollY) || 0;
+  const m = document.querySelector('.menu');
+  lastMy = m ? Math.round(m.scrollTop) || 0 : 0;
+}
+function saveCtx() {
+  if (!ctxReady || ctxFrozen) return;
+  try {
+    sessionStorage.setItem(CTX_KEY, JSON.stringify({
+      s: state, y: lastY, my: lastMy, col: [...collapsed]
+    }));
+  } catch (e) {}
+}
+function queueSave() { clearTimeout(ctxTimer); ctxTimer = setTimeout(saveCtx, 150); }
+function readCtx() { try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || 'null'); } catch (e) { return null; } }
+function putScroll(c) {
+  if (!c) return;
+  lastY = Number(c.y) || 0;
+  lastMy = Number(c.my) || 0;
+  const menuEl = document.querySelector('.menu');
+  window.scrollTo(0, lastY);
+  if (menuEl) menuEl.scrollTop = lastMy;
+}
+window.addEventListener('scroll', () => { if (document.hidden) return; syncScroll(); queueSave(); }, { passive: true });
+document.addEventListener('scroll', (e) => {
+  if (document.hidden) return;
+  const menuEl = document.querySelector('.menu');
+  if (menuEl && e.target === menuEl) { lastMy = Math.round(menuEl.scrollTop) || 0; queueSave(); }
+}, true);
+/* 浏览器后退走缓存（bfcache）时脚本不会重跑，这里补一次位置还原 */
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  const c = readCtx();
+  putScroll(c);
+  requestAnimationFrame(() => putScroll(c));
+});
 
 document.getElementById('navCount').textContent = ALL.length + ' 题';
 
@@ -396,8 +448,14 @@ function headLabel(g, l) {
   return esc(g.name) + ' · ' + esc(l.name);
 }
 
+function paintTabs() {
+  document.querySelectorAll('#tabs .tab[data-s]').forEach((x) => x.classList.toggle('on', x.dataset.s === state.status));
+  document.querySelectorAll('#tabs .tab[data-k]').forEach((x) => x.classList.toggle('on', state.kind !== 'all' && x.dataset.k === state.kind));
+}
+
 function render() {
   const done = doneSet();
+  paintTabs();
   const flat = poolFlat();
   const total = flat.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -431,6 +489,7 @@ function render() {
   }).join('') : '<tr><td colspan="6"><div class="empty">没有符合条件的题目</div></td></tr>';
 
   renderPager(total, pages);
+  queueSave();
 }
 
 function renderPager(total, pages) {
@@ -495,11 +554,33 @@ const mg = /^#g(\d+)$/.exec(location.hash);
 if (mg) { state.g = Number(mg[1]); state.l = 'all'; }
 const ml = /^#lesson-(\d{1,2})$/.exec(location.hash);
 if (ml) { state.g = 0; state.l = Number(ml[1]); }
+/* 回到学习台时（做题页「返回」/浏览器后退）还原上次的筛选、页码与滚动位置；带 ?g= 或锚点的直达链接优先 */
+const savedCtx = (() => {
+  try { return JSON.parse(sessionStorage.getItem(CTX_KEY) || 'null'); } catch (e) { return null; }
+})();
+if (savedCtx && savedCtx.s && !pg && !mg && !ml) {
+  Object.assign(state, savedCtx.s);
+  if (Array.isArray(savedCtx.col)) {
+    collapsed.clear();
+    savedCtx.col.forEach((i) => collapsed.add(Number(i)));
+  }
+  if (state.g !== 'all') collapsed.delete(Number(state.g));
+}
+
 buildTree();
 paintMenu();
 renderStats();
 render();
-switchView(location.hash === '#guide' ? 'guide' : 'list');
+switchView(location.hash === '#guide' || state.view === 'guide' ? 'guide' : 'list');
+
+if (savedCtx && !pg && !mg && !ml) {
+  putScroll(savedCtx);
+  requestAnimationFrame(() => putScroll(savedCtx));
+  setTimeout(() => putScroll(savedCtx), 260);
+  window.addEventListener('load', () => { putScroll(savedCtx); setTimeout(() => putScroll(savedCtx), 120); });
+}
+ctxReady = true;
+saveCtx();
 </script>
 <div class="foot">
   <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">京ICP备________号</a>
