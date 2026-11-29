@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>教师工作台 · 卡罗西亚</title>
-<link rel="stylesheet" href="teacher.css?v=20261129b" />
+<link rel="stylesheet" href="teacher.css?v=20261129c" />
 </head>
 <body class="tw">
 
 <header class="tw-head">
   <div class="tw-head-in">
     <span class="tw-seal">师</span>
-    <h1 class="tw-title">教师工作台<small>邮件 · 班级与账号 · 比赛（筹备）</small></h1>
+    <h1 class="tw-title">教师工作台<small>游戏：邮件 · 账号　｜　班级与学生：班级 · 比赛（筹备）</small></h1>
     <span class="sp"></span>
     <span class="tw-who" id="twWho">正在确认身份…</span>
     <button class="tw-back" id="btnBack" type="button">回学习台</button>
@@ -20,10 +20,14 @@
 
 <nav class="tw-tabs">
   <div class="tw-tabs-in">
+    <span class="tw-group">游戏</span>
     <button class="tw-tab on" data-tab="mail" type="button">① 邮件</button>
-    <button class="tw-tab" data-tab="class" type="button">② 班级与账号</button>
-    <button class="tw-tab" data-tab="contest" type="button">③ 比赛设置 <em class="tw-soon">筹备</em></button>
-    <button class="tw-tab" data-tab="log" type="button">④ 操作记录</button>
+    <button class="tw-tab" data-tab="account" type="button">② 账号</button>
+    <span class="tw-group">班级与学生</span>
+    <button class="tw-tab" data-tab="class" type="button">③ 班级</button>
+    <button class="tw-tab" data-tab="contest" type="button">④ 比赛 <em class="tw-soon">筹备</em></button>
+    <span class="tw-group">系统</span>
+    <button class="tw-tab" data-tab="log" type="button">⑤ 操作记录</button>
   </div>
 </nav>
 
@@ -89,14 +93,15 @@
     </div>
   </section>
 
-  <section class="tw-panel" id="p-class" hidden>
+  <section class="tw-panel" id="p-account" hidden>
     <div class="card">
+      <h3>账号</h3>
+      <p class="sub">开号、改密码、踢下线、注销都在这里；名单来自云端存档。</p>
       <div class="row">
         <input type="text" class="search" id="rosterSearch" placeholder="搜名字" />
         <span class="sp" style="flex:1"></span>
         <button class="btn ghost sm" id="btnNewAcc" type="button">新建学生账号</button>
         <button class="btn ghost sm" id="btnResetPin" type="button">重置全班密码</button>
-        <button class="btn ghost sm" id="btnLockClass" type="button">暂停全班登录</button>
       </div>
       <div class="hint" id="classMsg" style="margin-top:10px"></div>
     </div>
@@ -115,17 +120,61 @@
     </div>
   </section>
 
+  <section class="tw-panel" id="p-class" hidden>
+    <div class="card">
+      <h3>班级概况</h3>
+      <p class="sub">上课前先看这里：谁在线、谁还没登录过。</p>
+      <div class="row" style="align-items:center;gap:22px;flex-wrap:wrap">
+        <span class="stat"><em>总人数</em><b id="stTotal">0</b></span>
+        <span class="stat"><em>当前在线</em><b id="stOnline">0</b></span>
+        <span class="stat"><em>最近 1 天登录</em><b id="stToday">0</b></span>
+        <button class="btn ghost sm" id="btnLockClass" type="button">暂停全班登录</button>
+      </div>
+      <div class="hint" id="classOp" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h3>班级与学生（预留入口）</h3>
+      <p class="sub">位置先占住，点开只提示还在筹备；后续班级分组、座位、作业、家长通知都从这里进。</p>
+      <div class="tw-mods">
+        <button class="tw-mod" type="button" data-soon="按名单分组、排座、导出花名册">
+          <b>分组与座位</b><span>按名单分组排座</span></button>
+        <button class="tw-mod" type="button" data-soon="绑定洛谷题单，按时段下发并统计完成">
+          <b>作业布置</b><span>绑题单、看完成率</span></button>
+        <button class="tw-mod" type="button" data-soon="练习与比赛成绩汇总，可导出给家长">
+          <b>成绩单</b><span>汇总、导出</span></button>
+        <button class="tw-mod" type="button" data-soon="给家长发上课提醒、表现反馈">
+          <b>家校通知</b><span>家长提醒</span></button>
+      </div>
+      <div class="hint" id="classTip" style="margin-top:12px">暂时不用配置，位置留在这里。</div>
+    </div>
+
+    <div class="card">
+      <h3>在线名单</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>名字</th><th>状态</th><th>最近登录</th><th>洛克贝</th></tr></thead>
+          <tbody id="onlineBody"><tr><td colspan="4" class="hint">正在拉名单…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="tw-panel" id="p-contest" hidden>
     <div class="card">
-      <h3>比赛设置</h3>
-      <p class="sub">位置先占住：以后班级比赛、报名、成绩、发奖都从这里进。</p>
-      <ul class="plan-list">
-        <li>发布比赛：时间、题单、报名范围</li>
-        <li>报名与名单：按班级拉人，查看谁报了</li>
-        <li>成绩与排名：判题结果汇总、导出</li>
-        <li>奖励发放：直接生成邮件或发币</li>
-      </ul>
-      <button class="btn ghost" type="button" disabled>还没开放</button>
+      <h3>比赛</h3>
+      <p class="sub">模块位置已留好，点开只提示筹备中；上线后从报名到发奖全走这四个入口。</p>
+      <div class="tw-mods">
+        <button class="tw-mod" type="button" data-soon="设时间、题单、参赛范围，发布后进学生端比赛页">
+          <b>发布比赛</b><span>时间 · 题单 · 范围</span></button>
+        <button class="tw-mod" type="button" data-soon="按班级拉人，看谁报了、谁缺席">
+          <b>报名与名单</b><span>谁报了、谁没来</span></button>
+        <button class="tw-mod" type="button" data-soon="判题结果自动汇总，支持导出表格">
+          <b>成绩与排名</b><span>判题汇总 · 导出</span></button>
+        <button class="tw-mod" type="button" data-soon="按名次一键生成邮件，附件支持币、道具、球、宠物">
+          <b>奖励发放</b><span>一键生成邮件</span></button>
+      </div>
+      <div class="hint" id="contestTip" style="margin-top:12px">暂时不用配置，位置留在这里。</div>
     </div>
   </section>
 
@@ -141,6 +190,6 @@
 
 <script src="data/game-catalog.js?v=20261129a"></script>
 <script src="auth.js?v=20261129a"></script>
-<script src="teacher.js?v=20261129b"></script>
+<script src="teacher.js?v=20261129c"></script>
 </body>
 </html>
