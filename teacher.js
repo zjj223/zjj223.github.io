@@ -1,4 +1,4 @@
-/* 教师工作台逻辑：发洛克贝 / 发邮件 / 班级与账号 / 操作记录
+/* 教师工作台逻辑：邮件 / 账号 / 班级 / 比赛（筹备）/ 操作记录
    依赖 auth.js（门票）+ 现有 RPC（class_roster 等），新 RPC 未部署时自动降级并提示 */
 (function () {
   var SB = { url: "https://rhfhtgjpnzasrlkcfdim.supabase.co", key: "sb_publishable__dL04pGC3ZNvK8tsIfixvQ_l6p5FOMC" };
@@ -75,6 +75,7 @@
       if ($("rosterCount")) $("rosterCount").textContent = String(roster.length);
       renderPicks();
       renderRoster();
+      renderClass();
       renderAudit();
     } catch (e2) {
       var el = $("coinPick"); if (el) el.innerHTML = '<div class="hint">渲染出错：' + esc(String(e2 && e2.message || e2)) + '</div>';
@@ -340,7 +341,12 @@
     }
   }
 
-  function classMsg(t, ok) { var el = $("classMsg"); if (!el) return; el.innerHTML = '<span style="color:' + (ok ? "#1f6b39" : "#8d3226") + '">' + esc(t) + "</span>"; }
+  function classMsg(t, ok) {
+    var txt = '<span style="color:' + (ok ? "#1f6b39" : "#8d3226") + '">' + esc(t) + "</span>";
+    ["classMsg", "classOp", "classTip"].forEach(function (id) {
+      var el = $(id); if (el) el.innerHTML = txt;
+    });
+  }
 
   async function newAcc() {
     var name = prompt("新学生账号的名字（2~6 个汉字）");
@@ -368,6 +374,45 @@
       var res = await rpc("class_lock", { p_token: token(), p_on: true });
       classMsg(res && res.ok ? "已暂停全班登录（再点一次可恢复）" : "没成功：" + ((res && res.code) || "未知"), res && res.ok);
     } catch (e) { classMsg("连不上云端", false); }
+  }
+
+  /* ---------------- 班级概况（只读） ---------------- */
+  function renderClass() {
+    if (!$("stTotal")) return;
+    var online = roster.filter(function (r) { return r.online; });
+    var dayAgo = Date.now() - 24 * 3600 * 1000;
+    var today = roster.filter(function (r) {
+      var t = r.last_login_at || r.last_seen_at || r.updated_at;
+      var d = t ? new Date(t).getTime() : 0;
+      return d && d >= dayAgo;
+    });
+    $("stTotal").textContent = String(roster.length);
+    $("stOnline").textContent = String(online.length);
+    $("stToday").textContent = String(today.length);
+    var rows = roster.slice().sort(function (a, b) {
+      return (b.online ? 1 : 0) - (a.online ? 1 : 0);
+    });
+    if ($("onlineBody")) {
+      $("onlineBody").innerHTML = rows.length ? rows.map(function (r) {
+        return "<tr><td>" + esc(r.name) + "</td>" +
+          '<td>' + (r.online ? '<span class="mt" style="color:#2f8a4f">在线</span>' : "离线") + "</td>" +
+          "<td>" + time(r.last_login_at || r.last_seen_at) + "</td>" +
+          '<td class="num">' + num(coinOf(r)) + "</td></tr>";
+      }).join("") : '<tr><td colspan="4" class="hint">没有记录</td></tr>';
+    }
+  }
+
+  /* ---------------- 预留模块入口：点了只提示筹备中 ---------------- */
+  function bindSoon() {
+    var map = { "p-contest": "contestTip", "p-class": "classTip" };
+    Array.prototype.forEach.call(document.querySelectorAll(".tw-mod"), function (b) {
+      b.onclick = function () {
+        var pane = b.closest(".tw-panel");
+        var el = $(map[pane && pane.id] || "contestTip");
+        var what = b.querySelector("b") ? b.querySelector("b").textContent : "这个功能";
+        if (el) el.innerHTML = '<span style="color:#8a6a20">' + esc(what) + " · 位置已留好，还在筹备 —— " + esc(b.dataset.soon || "") + "</span>";
+      };
+    });
   }
 
   /* ---------------- 操作记录 ---------------- */
@@ -401,6 +446,7 @@
         Array.prototype.forEach.call(document.querySelectorAll(".tw-panel"), function (p) { p.hidden = true; });
         $("p-" + b.dataset.tab).hidden = false;
         if (b.dataset.tab === "log") renderAudit();
+        if (b.dataset.tab === "class") renderClass();
       };
     });
 
@@ -475,6 +521,7 @@
       if (b.dataset.act === "del") doDelete(b.dataset.name);
     });
     renderAtt();
+    bindSoon();
   }
 
   async function start() {
