@@ -4,6 +4,9 @@
   var SB = { url: "https://rhfhtgjpnzasrlkcfdim.supabase.co", key: "sb_publishable__dL04pGC3ZNvK8tsIfixvQ_l6p5FOMC" };
   var user = null, roster = [], notReady = {};      // notReady: 记哪些新接口 404
   var pickCoin = {}, pickMail = {};
+  /* 发放清单（data/game-catalog.js 生成）：道具 / 咕噜球 / 宠物 */
+  var CAT = (window.GAME_CATALOG || { items: [], balls: [], pets: [] });
+  var att = { items: {}, balls: {}, pets: {} };     // items/balls: id->数量；pets: petId->true
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -105,6 +108,53 @@
     if ($("mailCount")) $("mailCount").textContent = "已选 " + mc + " 人";
   }
 
+  /* ---------------- 邮件附件：道具 / 球 / 宠物 ---------------- */
+  function attRow(g, id, name, meta) {
+    var on = g === "pets" ? !!att.pets[id] : att[g][id] > 0;
+    var cnt = g === "pets" ? 1 : (att[g][id] || 1);
+    return '<label class="att' + (on ? " on" : "") + '">' +
+      '<input type="checkbox" data-g="' + g + '" data-id="' + esc(id) + '"' + (on ? " checked" : "") + " />" +
+      '<span class="nm">' + esc(name) + "</span>" +
+      (g === "pets" ? '<span class="mt">' + esc(meta || "") + "</span>" :
+        '<input type="number" class="qty" data-q="' + g + '" data-id="' + esc(id) + '" min="1" max="99" value="' + cnt + '"' + (on ? "" : " disabled") + " />") +
+      "</label>";
+  }
+
+  function renderAtt() {
+    if ($("itemPick")) {
+      var q1 = ($("itemSearch") && $("itemSearch").value.trim()) || "";
+      var its = CAT.items.filter(function (it) { return !q1 || it.name.indexOf(q1) >= 0; });
+      $("itemPick").innerHTML = its.length ? its.map(function (it) { return attRow("items", it.id, it.name, it.scene || ""); }).join("") : '<div class="hint">没找到道具</div>';
+    }
+    if ($("ballPick")) {
+      $("ballPick").innerHTML = CAT.balls.map(function (b) { return attRow("balls", b.id, b.name, ""); }).join("");
+    }
+    if ($("petPick")) {
+      var q2 = ($("petSearch") && $("petSearch").value.trim()) || "";
+      var ps = CAT.pets.filter(function (p) { return !q2 || p.name.indexOf(q2) >= 0; });
+      $("petPick").innerHTML = ps.length ? ps.map(function (p) { return attRow("pets", p.petId, p.name, p.type || ""); }).join("") : '<div class="hint">没找到宠物</div>';
+    }
+    var c = Object.keys(att.items).length + Object.keys(att.balls).length + Object.keys(att.pets).length;
+    if ($("attSum")) $("attSum").textContent = "附件：" + (c ? "道具 " + Object.keys(att.items).length + " 种 · 球 " + Object.keys(att.balls).length + " 种 · 宠物 " + Object.keys(att.pets).length + " 只" : "无");
+  }
+
+  function rewardsOf() {
+    var coin = parseInt(($("mailCoin") && $("mailCoin").value) || "0", 10) || 0;
+    var items = [], balls = [], pets = [];
+    Object.keys(att.items).forEach(function (id) { items.push({ id: id, count: att.items[id] }); });
+    Object.keys(att.balls).forEach(function (id) { balls.push({ id: id, count: att.balls[id] }); });
+    var lv = parseInt(($("mailPetLevel") && $("mailPetLevel").value) || "5", 10) || 5;
+    Object.keys(att.pets).forEach(function (id) { pets.push({ petId: id, level: lv }); });
+    return { coin: coin, items: items, balls: balls, pets: pets };
+  }
+
+  function clearAtt() {
+    att = { items: {}, balls: {}, pets: {} };
+    if ($("itemSearch")) $("itemSearch").value = "";
+    if ($("petSearch")) $("petSearch").value = "";
+    renderAtt();
+  }
+
   function renderRoster() {
     var q = ($("rosterSearch") && $("rosterSearch").value.trim()) || "";
     var rows = roster.filter(function (r) { return match(r.name, q); });
@@ -181,7 +231,7 @@
     return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
   }
 
-  function buildMail(title, body, coin) {
+  function buildMail(title, body, rewards) {
     return {
       id: "m_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
       sender: "卡罗西亚邮局",
@@ -189,7 +239,7 @@
       date: dayKey(),
       icon: "💌",
       body: body,
-      rewards: { coin: coin, items: [], balls: [], pets: [] },
+      rewards: { coin: (rewards && rewards.coin) || 0, items: (rewards && rewards.items) || [], balls: (rewards && rewards.balls) || [], pets: (rewards && rewards.pets) || [] },
       read: false,
       claimed: false
     };
@@ -209,22 +259,23 @@
     var names = Object.keys(pickMail);
     var title = ($("mailTitle").value || "").trim();
     var body = ($("mailBody").value || "").trim();
-    var coin = parseInt(($("mailCoin").value || "0"), 10) || 0;
+    var rw = rewardsOf();
     if (!names.length) return toast("mail", "先勾收件人", "bad");
     if (!title) return toast("mail", "标题不能空", "bad");
     if (names.length > 50) return toast("mail", "一次最多 50 人", "bad");
-    if (coin < 0 || coin > 5000) return toast("mail", "附件洛克贝 0~5000", "bad");
+    if (rw.coin < 0 || rw.coin > 5000) return toast("mail", "附件洛克贝 0~5000", "bad");
+    if (!rw.coin && !rw.items.length && !rw.balls.length && !rw.pets.length) return toast("mail", "至少放一样附件（币 / 道具 / 球 / 宠物）", "bad");
     var btn = $("btnMail"); btn.disabled = true; btn.textContent = "发送中…";
 
     /* 优先走服务端邮件表：在线学生也不会被存档冲掉 */
     try {
       var res = await rpc("teacher_send_mail", {
         p_token: token(), p_names: names, p_title: title, p_body: body,
-        p_rewards: { coin: coin }, p_sender: "卡罗西亚邮局"
+        p_rewards: rw, p_sender: "卡罗西亚邮局"
       });
       if (res && res.ok) {
         toast("mail", "已发给 " + res.sent + " 人（服务端邮件）。学生进游戏在站内信里领取。", "ok");
-        pickMail = {}; $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0; renderPicks();
+        pickMail = {}; $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0; clearAtt(); renderPicks();
         btn.disabled = false; btn.textContent = "确认发送";
         return;
       }
@@ -254,7 +305,7 @@
       var row = roster.find(function (r) { return r.name === names[i]; });
       btn.textContent = "发送中 " + (i + 1) + "/" + names.length;
       if (!row) { fail++; continue; }
-      var mail = buildMail(title, body, coin);
+      var mail = buildMail(title, body, rw);
       try {
         if (await appendMail(row, mail)) done++; else fail++;
       } catch (e3) { fail++; }
@@ -262,7 +313,7 @@
     }
     toast("mail", "完成：成功 " + done + " 人，失败 " + fail + " 人。学生下次进游戏，在站内信里领取。", fail ? "bad" : "ok");
     btn.disabled = false; btn.textContent = "确认发送";
-    if (!fail) { pickMail = {}; $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0; renderPicks(); }
+    if (!fail) { pickMail = {}; $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0; clearAtt(); renderPicks(); }
     renderRoster();
   }
 
@@ -355,12 +406,14 @@
 
     $("btnBack").onclick = function () { location.href = "学习台.html"; };
 
-    $("coinPick").addEventListener("change", function (e) {
-      var cb = e.target.closest("input[type=checkbox]"); if (!cb) return;
-      var n = cb.dataset.name;
-      if (cb.checked) pickCoin[n] = true; else delete pickCoin[n];
-      cb.closest("label").classList.toggle("on", cb.checked);
-    });
+    if ($("coinPick")) {
+      $("coinPick").addEventListener("change", function (e) {
+        var cb = e.target.closest("input[type=checkbox]"); if (!cb) return;
+        var n = cb.dataset.name;
+        if (cb.checked) pickCoin[n] = true; else delete pickCoin[n];
+        cb.closest("label").classList.toggle("on", cb.checked);
+      });
+    }
     $("mailPick").addEventListener("change", function (e) {
       var cb = e.target.closest("input[type=checkbox]"); if (!cb) return;
       var n = cb.dataset.name;
@@ -368,25 +421,60 @@
       cb.closest("label").classList.toggle("on", cb.checked);
       $("mailCount").textContent = "已选 " + Object.keys(pickMail).length + " 人";
     });
-    $("coinSearch").oninput = renderPicks;
+    if ($("coinSearch")) $("coinSearch").oninput = renderPicks;
     $("mailSearch").oninput = renderPicks;
-    $("rosterSearch").oninput = renderRoster;
+    if ($("rosterSearch")) $("rosterSearch").oninput = renderRoster;
+
+    /* 附件勾选：道具 / 球 带数量；宠物只勾人和等级 */
+    var itemBox = $("itemPick"), ballBox = $("ballPick"), petBox = $("petPick");
+    [itemBox, ballBox, petBox].forEach(function (box) {
+      if (!box) return;
+      box.addEventListener("change", function (e) {
+        var cb = e.target.closest("input[type=checkbox]");
+        if (!cb) return;
+        var g = cb.dataset.g, id = cb.dataset.id;
+        if (g === "pets") {
+          if (cb.checked) att.pets[id] = true; else delete att.pets[id];
+        } else {
+          if (cb.checked) att[g][id] = att[g][id] || 1; else delete att[g][id];
+        }
+        cb.closest("label").classList.toggle("on", cb.checked);
+        var q = cb.closest("label").querySelector(".qty");
+        if (q) { q.disabled = !cb.checked; if (cb.checked) att[g][id] = Math.max(1, parseInt(q.value, 10) || 1); q.value = att[g][id]; }
+        renderAtt();
+      });
+      box.addEventListener("input", function (e) {
+        var q = e.target.closest("input.qty");
+        if (!q) return;
+        var g = q.dataset.q, id = q.dataset.id;
+        if (!g || !att[g][id]) return;
+        att[g][id] = Math.max(1, Math.min(99, parseInt(q.value, 10) || 1));
+        renderAtt();
+      });
+    });
+    if ($("itemSearch")) $("itemSearch").oninput = renderAtt;
+    if ($("petSearch")) $("petSearch").oninput = renderAtt;
 
     $("mailPickAll").onclick = function () { roster.forEach(function (r) { pickMail[r.name] = true; }); renderPicks(); };
     $("mailPickNone").onclick = function () { pickMail = {}; renderPicks(); };
 
-    $("btnCoin").onclick = doCoin;
+    if ($("btnCoin")) $("btnCoin").onclick = doCoin;
     $("btnMail").onclick = doMail;
-    $("btnMailClear").onclick = function () { $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0; };
-    $("btnNewAcc").onclick = newAcc;
-    $("btnResetPin").onclick = resetPins;
-    $("btnLockClass").onclick = lockClass;
+    $("btnMailClear").onclick = function () {
+      $("mailTitle").value = ""; $("mailBody").value = ""; $("mailCoin").value = 0;
+      if ($("mailPetLevel")) $("mailPetLevel").value = 5;
+      clearAtt();
+    };
+    if ($("btnNewAcc")) $("btnNewAcc").onclick = newAcc;
+    if ($("btnResetPin")) $("btnResetPin").onclick = resetPins;
+    if ($("btnLockClass")) $("btnLockClass").onclick = lockClass;
 
-    $("rosterBody").addEventListener("click", function (e) {
+    if ($("rosterBody")) $("rosterBody").addEventListener("click", function (e) {
       var b = e.target.closest("button[data-act]"); if (!b) return;
       if (b.dataset.act === "kick") doKick(b.dataset.name);
       if (b.dataset.act === "del") doDelete(b.dataset.name);
     });
+    renderAtt();
   }
 
   async function start() {
