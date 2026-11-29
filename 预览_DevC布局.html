@@ -613,6 +613,7 @@ window.MathJax = { tex:{ inlineMath:[['$','$']], displayMath:[['$$','$$']] }, op
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <script src="data/ybt.js"></script>
 <script src="data/pset.js"></script>
+<script src="data/erwei.js?v=20261129a"></script>
 <script src="study-rank.js?v=20261129d"></script>
 <script>
 /* =========================================================
@@ -2979,6 +2980,39 @@ const YBT_LESSON_NAME = {};
     LIB_RATE[key] = p.sub ? Math.round(p.ac / p.sub * 100) : 60;
   });
 })();
+
+/* ---------- 二维数组基础 10 题（data/erwei.js，只有题面与样例） ---------- */
+(function mergeERWEI() {
+  const E = window.ERWEI;
+  if (!E || !E.problems || !E.problems.length) return;
+  const fmtNum = (n) => (n >= 10000 ? (n / 10000).toFixed(2).replace(/\.?0+$/, '') + '万' : String(n));
+  const lesName = (E.meta && E.meta.lesson) || '二维数组基础';
+  E.problems.forEach((p) => {
+    const key = 'ybt' + p.pid;
+    if (PROBLEMS[key]) return;
+    const smp = (p.samples && p.samples.length) ? p.samples.map((s) => ({
+      in: (s.in === '' || s.in == null ? '（无输入）' : s.in),
+      out: (s.out === '' || s.out == null ? '（无输出）' : s.out)
+    })) : [{ in: '（无输入）', out: '（无输出）' }];
+    PROBLEMS[key] = {
+      title: (p.oj || p.pid) + ' ' + p.title,
+      group: lesName,
+      tag: /基础/.test(p.level || '') ? '基础' : '入门',
+      time: (p.time / 1000).toFixed(2) + 's',
+      mem: Math.round(p.mem / 1024) + 'MB',
+      sub: fmtNum(p.sub), ac: fmtNum(p.ac),
+      body: '<h3>题目描述</h3><p>' + p.desc + '</p>' +
+            '<h3>输入格式</h3><p>' + p.hin + '</p>' +
+            '<h3>输出格式</h3><p>' + p.hout + '</p>',
+      samples: smp,
+      tip: '',
+      srcNote: '',
+      ybt: p.pid
+    };
+    LIB_TAG[key] = [lesName, '练习'];
+    LIB_RATE[key] = p.sub ? Math.round(p.ac / p.sub * 100) : 60;
+  });
+})();
 const LIB = { group:'全部', status:'all', diff:'all', q:'' };
 const libView = document.getElementById('libView');
 const libDoneSet = () => {
@@ -3152,7 +3186,7 @@ measureChar();
   let raw = (new URLSearchParams(location.search).get('pid')
             || decodeURIComponent(location.hash.replace(/^#/, ''))
             || 'p1001').toLowerCase();
-  if (/^\d{4}$/.test(raw)) raw = 'ybt' + raw;   /* 题单传过来的裸题号 */
+  if (/^\d{4,5}$/.test(raw)) raw = 'ybt' + raw;   /* 题单传过来的裸题号 */
   const pid = PROBLEMS[raw] ? raw : 'p1001';
   renderProblem(pid);
   if (pid === 'p1001') { ta.value = original; ta.setSelectionRange(5, 5); }
