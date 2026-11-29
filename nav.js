@@ -238,7 +238,7 @@
       guest: !valid,
       name: valid ? String(u.name) : '',
       user: valid ? u : null,
-      role: (valid && u.role === 'teacher') ? '老师' : '同学'
+      role: (valid && (u.role === 'teacher' || u.staff)) ? '老师' : '同学'
     };
   }
 
