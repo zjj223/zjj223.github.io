@@ -613,6 +613,7 @@ window.MathJax = { tex:{ inlineMath:[['$','$']], displayMath:[['$$','$$']] }, op
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <script src="data/ybt.js"></script>
 <script src="data/pset.js"></script>
+<script src="study-rank.js?v=20261129d"></script>
 <script>
 /* =========================================================
    1. 菜单数据：结构与文字全部取自 F:\Dev-Cpp\Lang\Chinese.lng
@@ -1433,14 +1434,18 @@ document.getElementById('btnSubmit').onclick = async () => {
   try { res = await callJudge(src, sample.in); } catch (e) { res = null; }
   let text = '';
   let pass = false;
+  let verdict = '';
   if (!res) {
     text = '判题服务未接通（未记录通过）';
   } else if (res.judgeStatus === 'CE' || (res.compile && res.compile.ok === false)) {
     text = 'CE · 编译失败';
+    verdict = 'CE';
   } else if (res.judgeStatus === 'TLE') {
     text = 'TLE · 运行超时';
+    verdict = 'TLE';
   } else if (res.judgeStatus === 'MLE') {
     text = 'MLE · 内存超限';
+    verdict = 'MLE';
   } else {
     const got = String((res.run && res.run.stdout) || '').replace(/\r/g, '').trim();
     const want = String(sample.out || '').replace(/\r/g, '').trim();
@@ -1448,12 +1453,20 @@ document.getElementById('btnSubmit').onclick = async () => {
     if (res.judgeStatus === 'AC' || (want && got === want)) {
       text = 'AC · ' + secs.toFixed(3) + 's';
       pass = true;
+      verdict = 'AC';
     } else {
       text = 'WA · 输出不符（期望 ' + (want ? want.length : 0) + ' 字符，实际 ' + got.length + ' 字符）';
+      verdict = 'WA';
     }
   }
   v.textContent = '评测结果：' + text;
-  if (pass) markDone(pidOf(CURRENT));
+  const pidKey = pidOf(CURRENT);
+  if (pass) markDone(pidKey);
+  /* R014：每次判完都上报榜单（AC 计入通过，其余只记提交次数）；失败进队列，不阻塞界面 */
+  if (verdict && window.StudyRank) {
+    const pidNum = Number(String(pidKey).replace(/\D/g, ''));
+    if (pidNum) window.StudyRank.report(pidNum, verdict);
+  }
   if (btn) btn.disabled = false;
   setTimeout(() => v.classList.remove('on'), 3000);
 };
@@ -3151,6 +3164,9 @@ setOutTab('compile');
 /* 直接打开（地址里没有题号）时先给题单；从题单点进来的直接进编辑器 */
 const HAS_PID = new URLSearchParams(location.search).get('pid') || /#p\d{3,}/.test(location.href);
 if (!HAS_PID) openLib();
+
+/* R014：进页面先把上次没传成功的提交补传（失败静默，不打扰做题） */
+if (window.StudyRank) window.StudyRank.flush();
 </script>
 </body>
 </html>
