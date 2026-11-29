@@ -17507,6 +17507,11 @@
 
     avatarWrap.appendChild(avatar);
 
+    const badge = document.createElement("span");
+    badge.className = "scene-boss-badge";
+    badge.textContent = "👑 首领挑战";
+    avatarWrap.appendChild(badge);
+
 
 
     const lockBadge = document.createElement("span");
@@ -17545,7 +17550,7 @@
 
 
 
-    kicker.textContent = "👑 场景首领";
+    kicker.textContent = "👑 本周场景首领";
 
 
 
@@ -17569,7 +17574,14 @@
 
 
 
-    copy.append(kicker, name, status);
+    const cond = document.createElement("span");
+    cond.className = "scene-boss-cond";
+    const bar = document.createElement("span");
+    bar.className = "scene-boss-bar";
+    const barFill = document.createElement("span");
+    barFill.className = "scene-boss-bar-fill";
+    bar.appendChild(barFill);
+    copy.append(kicker, name, status, cond, bar);
 
 
 
@@ -17589,7 +17601,7 @@
 
 
 
-      status.textContent = `未解锁 · 探索点 ${visited}/${spots.length}`;
+      status.textContent = "未解锁";
 
 
 
@@ -17597,7 +17609,10 @@
 
 
 
-      chip.title = "把本场景 6 个探索点各探索 1 次后解锁";
+      cond.textContent = `解锁条件：探索本场景 ${spots.length} 个探索点各 1 次（${visited}/${spots.length}）`;
+      barFill.style.width = `${spots.length ? Math.round((visited / spots.length) * 100) : 0}%`;
+      bar.hidden = false;
+      chip.title = `解锁条件：把本场景 ${spots.length} 个探索点各探索 1 次（当前 ${visited}/${spots.length}）`;
 
 
 
@@ -17609,7 +17624,9 @@
 
 
 
-      status.textContent = "本周次数已用完";
+      status.textContent = "本周 3 次已用完";
+      cond.textContent = "下周一次数会在周一 0 点恢复";
+      bar.hidden = true;
 
 
 
@@ -17625,7 +17642,9 @@
 
 
 
-      status.textContent = `本周剩余 ${left} 次 · 点击对战`;
+      status.textContent = `已解锁 · 本周剩余 ${left} 次`;
+      cond.textContent = "点击卡片挑战首领，失败或平局消耗 1 次";
+      bar.hidden = true;
 
 
 
