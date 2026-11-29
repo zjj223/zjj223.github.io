@@ -1,0 +1,25 @@
+{
+ "total": 1367,
+ "shards": 45,
+ "mismatched": 0,
+ "fields": {
+  "title": 0,
+  "group": 0,
+  "time": 0,
+  "mem": 0,
+  "ac": 0,
+  "sub": 0,
+  "desc": 0,
+  "hin": 0,
+  "hout": 0,
+  "sin": 0,
+  "sout": 0
+ },
+ "bad": [],
+ "indexBytes": 92414,
+ "indexGzip": 29841,
+ "maxShard": {
+  "name": "b6-1",
+  "bytes": 158643
+ }
+}
