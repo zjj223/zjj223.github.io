@@ -27001,233 +27001,77 @@
 
 
   function renderMarketTab(profile) {
-
-
-
     if (marketState.listings.length === 0) {
-
-
-
       const empty = document.createElement("div");
-
-
-
       empty.className = "shop-empty";
-
-
-
       empty.textContent = "市场上还没有道具，快去「我要卖」上架吧！";
-
-
-
       els.shopContent.appendChild(empty);
-
-
-
       return;
-
-
-
     }
-
-
-
-    const grid = document.createElement("div");
-
-
-
-    grid.className = "shop-grid";
-
-
-
-    // 按上架时间倒序
-
-
-
-    const sorted = [...marketState.listings].sort((a, b) =>
-
-
-
-      new Date(b.listedAt) - new Date(a.listedAt),
-
-
-
+    const sorted = [...marketState.listings].sort(
+      (a, b) => new Date(b.listedAt) - new Date(a.listedAt),
     );
-
-
-
-    sorted.forEach((listing) => {
-
-
-
-      const itemDef = getItemDef(listing.itemId);
-
-
-
-      const card = document.createElement("div");
-
-
-
-      card.className = "shop-item-card";
-
-
-
-      const isOwn = Boolean(listing.isMine);
-
-
-
-
-
-
-
-      const icon = document.createElement("div");
-
-
-
-      icon.className = "shop-item-icon";
-
-
-
-      icon.innerHTML = itemDef?.icon || "";
-
-
-
-
-
-
-
-      const info = document.createElement("div");
-
-
-
-      info.className = "shop-item-info";
-
-
-
-      const name = document.createElement("strong");
-
-
-
-      name.textContent = listing.itemName;
-
-
-
-      const seller = document.createElement("span");
-
-
-
-      seller.className = "shop-seller";
-
-
-
-      seller.textContent = `卖家：${listing.sellerName}${isOwn ? "（我）" : ""}`;
-
-
-
-      info.append(name, seller);
-
-
-
-
-
-
-
-      const price = document.createElement("div");
-
-
-
-      price.className = "shop-item-price";
-
-
-
-      price.textContent = `${listing.price} 洛克贝`;
-
-
-
-
-
-
-
-      card.append(icon, info, price);
-
-
-
-
-
-
-
-      if (!isOwn) {
-
-
-
-        const buyBtn = document.createElement("button");
-
-
-
-        buyBtn.type = "button";
-
-
-
-        buyBtn.className = "primary-button shop-buy-btn";
-
-
-
-        buyBtn.dataset.action = "buy";
-
-
-
-        buyBtn.dataset.listingId = listing.id;
-
-
-
-        buyBtn.disabled = profile.rockbell < listing.price;
-
-
-
-        buyBtn.textContent = "购买";
-
-
-
-        card.appendChild(buyBtn);
-
-
-
-      } else {
-
-
-
-        const ownTag = document.createElement("span");
-
-
-
-        ownTag.className = "shop-own-tag";
-
-
-
-        ownTag.textContent = "我的上架";
-
-
-
-        card.appendChild(ownTag);
-
-
-
-      }
-
-
-
-      grid.appendChild(card);
-
-
-
+    const prices = sorted.map((x) => Number(x.price) || 0).filter((v) => v > 0);
+    const minPrice = prices.length ? Math.min(...prices) : 0;
+    // 存档还没拉回来时不拿 0 当余额，避免整页按钮全变“余额不足”；这种情况交给服务端兜底校验
+    const balance = Number.isFinite(Number(profile.rockbell)) ? Number(profile.rockbell) : null;
+    const stats = document.createElement("div");
+    stats.className = "shop-stats";
+    [
+      ["在售", sorted.length + " 件"],
+      ["最低价", minPrice + " 洛克贝"],
+      ["我的余额", balance === null ? "加载中…" : balance + " 洛克贝"],
+    ].forEach(function (pair) {
+      const span = document.createElement("span");
+      span.appendChild(document.createTextNode(pair[0] + " "));
+      const b = document.createElement("b");
+      b.textContent = pair[1];
+      span.appendChild(b);
+      stats.appendChild(span);
     });
-
-
-
+    els.shopContent.appendChild(stats);
+    const grid = document.createElement("div");
+    grid.className = "shop-grid";
+    sorted.forEach((listing) => {
+      const itemDef = getItemDef(listing.itemId);
+      const card = document.createElement("div");
+      card.className = "shop-item-card";
+      card.dataset.cardId = listing.id;
+      const isOwn = Boolean(listing.isMine);
+      const icon = document.createElement("div");
+      icon.className = "shop-item-icon";
+      icon.innerHTML = itemDef?.icon || "";
+      const info = document.createElement("div");
+      info.className = "shop-item-info";
+      const name = document.createElement("strong");
+      name.textContent = listing.itemName;
+      const seller = document.createElement("span");
+      seller.className = "shop-seller";
+      seller.textContent = `卖家：${listing.sellerName}${isOwn ? "（我）" : ""}`;
+      info.append(name, seller);
+      const price = document.createElement("div");
+      price.className = "shop-item-price";
+      price.textContent = `${listing.price} 洛克贝`;
+      card.append(icon, info, price);
+      if (!isOwn) {
+        const buyBtn = document.createElement("button");
+        buyBtn.type = "button";
+        buyBtn.className = "primary-button shop-buy-btn";
+        buyBtn.dataset.action = "buy";
+        buyBtn.dataset.listingId = listing.id;
+        const affordable = balance === null ? true : balance >= listing.price;
+        buyBtn.disabled = !affordable;
+        buyBtn.textContent = affordable ? "购买" : "余额不足";
+        card.appendChild(buyBtn);
+      } else {
+        const ownTag = document.createElement("span");
+        ownTag.className = "shop-own-tag";
+        ownTag.textContent = "我的上架";
+        card.appendChild(ownTag);
+      }
+      grid.appendChild(card);
+    });
     els.shopContent.appendChild(grid);
-
-
-
   }
 
 
@@ -27749,165 +27593,45 @@
 
 
   function renderMineTab(profile) {
-
-
-
     const myListings = marketState.listings.filter((l) => l.isMine);
-
-
-
     if (myListings.length === 0) {
-
-
-
       const empty = document.createElement("div");
-
-
-
       empty.className = "shop-empty";
-
-
-
       empty.textContent = "你还没有上架任何道具。";
-
-
-
       els.shopContent.appendChild(empty);
-
-
-
       return;
-
-
-
     }
-
-
-
     const grid = document.createElement("div");
-
-
-
     grid.className = "shop-grid";
-
-
-
     myListings.forEach((listing) => {
-
-
-
       const itemDef = getItemDef(listing.itemId);
-
-
-
       const card = document.createElement("div");
-
-
-
-      card.className = "shop-item-card";
-
-
-
-
-
-
-
+      card.className = "shop-item-card mine-card";
+      card.dataset.cardId = listing.id;
       const icon = document.createElement("div");
-
-
-
       icon.className = "shop-item-icon";
-
-
-
       icon.innerHTML = itemDef?.icon || "";
-
-
-
-
-
-
-
       const info = document.createElement("div");
-
-
-
       info.className = "shop-item-info";
-
-
-
       const name = document.createElement("strong");
-
-
-
       name.textContent = listing.itemName;
-
-
-
-      const time = document.createElement("span");
-
-
-
-      time.className = "shop-seller";
-
-
-
-      time.textContent = `售价 ${listing.price} 洛克贝`;
-
-
-
-      info.append(name, time);
-
-
-
-
-
-
-
+      const sub = document.createElement("span");
+      sub.className = "shop-seller";
+      sub.textContent = "已上架，等同学来买";
+      info.append(name, sub);
+      const price = document.createElement("div");
+      price.className = "shop-item-price";
+      price.textContent = `${listing.price} 洛克贝`;
       const cancelBtn = document.createElement("button");
-
-
-
       cancelBtn.type = "button";
-
-
-
       cancelBtn.className = "danger-button shop-cancel-btn";
-
-
-
       cancelBtn.dataset.action = "unlist";
-
-
-
       cancelBtn.dataset.listingId = listing.id;
-
-
-
       cancelBtn.textContent = "下架";
-
-
-
-
-
-
-
-      card.append(icon, info, cancelBtn);
-
-
-
+      card.append(icon, info, price, cancelBtn);
       grid.appendChild(card);
-
-
-
     });
-
-
-
     els.shopContent.appendChild(grid);
-
-
-
   }
 
 
