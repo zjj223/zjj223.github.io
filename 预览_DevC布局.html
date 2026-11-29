@@ -979,7 +979,7 @@ function highlight(src) {
   s = s.replace(/(?<!\u0000)\b\d+\b(?!\u0000)/g, (m) => stash('<span class="tok-num">' + m + '</span>'));
   // 符号：Dev-C++ 把符号标红（这里不能排除"前一个字符是占位符"的情况，
   // 否则紧跟在数字后面的 } , ) 这些符号会因为前面是占位符而漏掉着色）
-  s = s.replace(/(&amp;&amp;|&lt;&lt;|&gt;&gt;|&lt;=|&gt;=|==|!=|\+\+|--|\|\||&lt;|&gt;|&amp;|[{}();,=+\-*\/%!|])/g,
+  s = s.replace(/(&amp;&amp;|&lt;&lt;|&gt;&gt;|&lt;=|&gt;=|==|!=|\+\+|--|\|\||&lt;|&gt;|&amp;|[\[\]{}();,=+\-*\/%!|])/g,
     (m) => stash('<span class="tok-sym">' + m + '</span>'));
 
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => store[+i]);
