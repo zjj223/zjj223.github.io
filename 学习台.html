@@ -214,7 +214,8 @@
   </div>
 </div>
 
-<script src="data/catalog.js?v=20261127c"></script>
+<script src="data/erwei.js?v=20261129a"></script>
+<script src="data/catalog.js?v=20261129b"></script>
 <script src="nav.js?v=20261129a"></script>
 <script src="auth.js?v=20261129a"></script>
 <script>
@@ -227,6 +228,13 @@ GROUPS.forEach((g, gi) => (g.lessons || []).forEach((l) => (l.problems || []).fo
 
 const DONE_KEY = 'studypage.done';
 const doneSet = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
+/* 二维数组这批题来自外站题库，内部 pid 与源题号不同；列表里依旧显示源题号 */
+const ERWEI_NO = {};
+(function mapErwei() {
+  const E = window.ERWEI;
+  if (!E || !Array.isArray(E.problems)) return;
+  E.problems.forEach((p) => { if (p && p.pid && p.oj) ERWEI_NO[p.pid] = p.oj; });
+})();
 const pidOf = (p) => 'ybt' + p.pid;
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pad = (n) => String(n).padStart(2, '0');
@@ -374,7 +382,7 @@ function poolFlat() {
         if (state.kind !== 'all' && p.kind !== state.kind) return;
         if (state.q) {
           const q = state.q.toLowerCase();
-          if (!(String(p.pid).includes(q) || String(p.title).toLowerCase().includes(q))) return;
+          if (!(String(p.pid).includes(q) || String(ERWEI_NO[p.pid] || '').toLowerCase().includes(q) || String(p.title).toLowerCase().includes(q))) return;
         }
         out.push({ p: p, les: l, g: g });
       });
@@ -413,7 +421,7 @@ function render() {
       const ok = done.has(pidOf(p));
       return '<tr data-id="' + pidOf(p) + '"' + (p.open === false ? ' class="closed"' : ' tabindex="0"') + '>' +
         '<td class="st">' + (ok ? '<span class="mk">✓</span>' : '<span class="mk blank">·</span>') + '</td>' +
-        '<td class="idx">' + p.pid + '</td>' +
+        '<td class="idx">' + esc(ERWEI_NO[p.pid] || p.pid) + '</td>' +
         '<td><span class="ttl">' + esc(p.title) + '</span></td>' +
         '<td class="num-col">' + wan(p.ac) + '</td>' +
         '<td class="num-col">' + wan(p.sub) + '</td>' +
