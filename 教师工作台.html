@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>教师工作台 · 卡罗西亚</title>
-<link rel="stylesheet" href="teacher.css?v=20261129a" />
+<link rel="stylesheet" href="teacher.css?v=20261129b" />
 </head>
 <body class="tw">
 
 <header class="tw-head">
   <div class="tw-head-in">
     <span class="tw-seal">师</span>
-    <h1 class="tw-title">教师工作台<small>发洛克贝 · 发邮件 · 班级与账号</small></h1>
+    <h1 class="tw-title">教师工作台<small>邮件 · 班级与账号 · 比赛（筹备）</small></h1>
     <span class="sp"></span>
     <span class="tw-who" id="twWho">正在确认身份…</span>
     <button class="tw-back" id="btnBack" type="button">回学习台</button>
@@ -20,42 +20,16 @@
 
 <nav class="tw-tabs">
   <div class="tw-tabs-in">
-    <button class="tw-tab on" data-tab="coin" type="button">① 发洛克贝</button>
-    <button class="tw-tab" data-tab="mail" type="button">② 发邮件</button>
-    <button class="tw-tab" data-tab="class" type="button">③ 班级与账号</button>
+    <button class="tw-tab on" data-tab="mail" type="button">① 邮件</button>
+    <button class="tw-tab" data-tab="class" type="button">② 班级与账号</button>
+    <button class="tw-tab" data-tab="contest" type="button">③ 比赛设置 <em class="tw-soon">筹备</em></button>
     <button class="tw-tab" data-tab="log" type="button">④ 操作记录</button>
   </div>
 </nav>
 
 <main class="tw-main">
 
-  <section class="tw-panel" id="p-coin">
-    <div class="card">
-      <h3>给谁发</h3>
-      <p class="sub">先搜名字，勾上要发的人；可以勾多人，每人发同一个数。</p>
-      <div class="row" style="margin-bottom:10px">
-        <input type="text" class="search" id="coinSearch" placeholder="搜名字，比如 侯宥辰" />
-        <input type="text" class="search" id="coinManual" placeholder="或直接填名字，多个用逗号隔开" style="width:320px" />
-      </div>
-      <div class="pick" id="coinPick"><div class="hint">正在拉全班名单…</div></div>
-    </div>
-
-    <div class="card">
-      <h3>发多少</h3>
-      <p class="sub">单次 -999 ~ +999，余额 0 ~ 999999，每人每天最多净发 5000。</p>
-      <div class="row">
-        <label class="f"><span>数量</span>
-          <input type="number" id="coinNum" value="100" min="-999" max="999" step="1" style="width:130px" /></label>
-        <label class="f"><span>原因（写给自己看）</span>
-          <input type="text" id="coinReason" maxlength="40" placeholder="比如 11月全勤奖励" style="width:280px" /></label>
-        <button class="btn" id="btnCoin" type="button">确认发放</button>
-      </div>
-      <div id="coinMsg" style="margin-top:12px"></div>
-      <div class="log" id="coinLog" style="margin-top:12px"></div>
-    </div>
-  </section>
-
-  <section class="tw-panel" id="p-mail" hidden>
+  <section class="tw-panel" id="p-mail">
     <div class="card">
       <h3>收件人</h3>
       <p class="sub">一次最多 50 人；学生下次进游戏，在站内信里领取。</p>
@@ -73,12 +47,41 @@
       <div class="row" style="align-items:flex-start;gap:18px">
         <label class="f" style="flex:1;min-width:220px"><span>标题（≤30 字）</span>
           <input type="text" id="mailTitle" maxlength="30" placeholder="比如 本周作业补发" /></label>
-        <label class="f"><span>附件洛克贝（0~5000）</span>
-          <input type="number" id="mailCoin" value="0" min="0" max="5000" style="width:150px" /></label>
       </div>
       <label class="f" style="margin-top:10px"><span>正文（≤300 字）</span>
         <textarea id="mailBody" maxlength="300" placeholder="写清楚什么原因、什么时候领"></textarea></label>
-      <div class="row" style="margin-top:12px">
+    </div>
+
+    <div class="card">
+      <h3>附件（可只发道具 / 只发宠物）</h3>
+      <p class="sub">币、道具、咕噜球、宠物都能放进来；宠物按设定的等级发放，最多 6 只满栏。</p>
+
+      <div class="row" style="margin-bottom:14px">
+        <label class="f"><span>洛克贝（0~5000）</span>
+          <input type="number" id="mailCoin" value="0" min="0" max="5000" style="width:150px" /></label>
+        <label class="f"><span>宠物发放等级</span>
+          <input type="number" id="mailPetLevel" value="5" min="1" max="60" style="width:130px" /></label>
+        <span class="hint" id="attSum">附件：无</span>
+      </div>
+
+      <div class="att-block">
+        <h4>道具 <span class="hint">勾选后填数量</span></h4>
+        <input type="text" class="search" id="itemSearch" placeholder="搜道具名" style="margin-bottom:8px" />
+        <div class="attrs" id="itemPick"><div class="hint">道具表加载中…</div></div>
+      </div>
+
+      <div class="att-block">
+        <h4>咕噜球</h4>
+        <div class="attrs" id="ballPick"></div>
+      </div>
+
+      <div class="att-block">
+        <h4>宠物 <span class="hint">发给学生的宠物按上面的等级</span></h4>
+        <input type="text" class="search" id="petSearch" placeholder="搜宠物名" style="margin-bottom:8px" />
+        <div class="attrs" id="petPick"><div class="hint">宠物表加载中…</div></div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
         <button class="btn" id="btnMail" type="button">确认发送</button>
         <button class="btn ghost" id="btnMailClear" type="button">清空表单</button>
       </div>
@@ -112,6 +115,20 @@
     </div>
   </section>
 
+  <section class="tw-panel" id="p-contest" hidden>
+    <div class="card">
+      <h3>比赛设置</h3>
+      <p class="sub">位置先占住：以后班级比赛、报名、成绩、发奖都从这里进。</p>
+      <ul class="plan-list">
+        <li>发布比赛：时间、题单、报名范围</li>
+        <li>报名与名单：按班级拉人，查看谁报了</li>
+        <li>成绩与排名：判题结果汇总、导出</li>
+        <li>奖励发放：直接生成邮件或发币</li>
+      </ul>
+      <button class="btn ghost" type="button" disabled>还没开放</button>
+    </div>
+  </section>
+
   <section class="tw-panel" id="p-log" hidden>
     <div class="card">
       <h3>操作记录</h3>
@@ -122,7 +139,8 @@
 
 </main>
 
+<script src="data/game-catalog.js?v=20261129a"></script>
 <script src="auth.js?v=20261129a"></script>
-<script src="teacher.js?v=20261129a"></script>
+<script src="teacher.js?v=20261129b"></script>
 </body>
 </html>
