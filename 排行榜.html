@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="auth.css?v=20261129a">
 <link rel="stylesheet" href="paper.css?v=20261126x">
 <style>
+  /* ---------- 我的卡 ---------- */
   .mine{display:flex;align-items:center;gap:16px}
   .mine .av{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--ik-seal);color:var(--ik-seal);
     background:#FDF8F6;border-radius:2px;font-family:var(--ik-serif);font-size:19px;
@@ -15,12 +16,75 @@
   .mine .who{flex:1;min-width:0}
   .mine .who .nm{font-family:var(--ik-serif);font-size:19px;font-weight:700;letter-spacing:.06em}
   .mine .who .info{font-size:12px;color:var(--ik-ink3);margin-top:2px}
+  .mine .who .info a{color:var(--ik-navy);text-decoration:none;border-bottom:1px solid var(--ik-rule)}
   .mine .sc{text-align:right}
   .mine .sc b{display:block;font-family:var(--ik-serif);font-size:28px;line-height:1.1;
     color:var(--ik-navy);font-variant-numeric:tabular-nums}
   .mine .sc span{font-size:11px;color:var(--ik-ink3)}
-  .empty{padding:22px 0 24px}
-  .gap{height:18px}
+
+  /* ---------- 两个榜的切换 ---------- */
+  .rk-top{display:flex;align-items:center;gap:12px;margin:18px 0 12px;flex-wrap:wrap}
+  .rk-tabs{display:inline-flex;border:1px solid var(--ik-rule);background:var(--ik-paper);border-radius:2px;overflow:hidden}
+  .rk-tab{appearance:none;-webkit-appearance:none;border:0;border-right:1px solid var(--ik-rule);
+    background:transparent;padding:7px 18px;font:inherit;font-size:13px;color:var(--ik-ink2);cursor:pointer}
+  .rk-tab:last-child{border-right:0}
+  .rk-tab.on{background:var(--ik-navy);color:#fff;font-weight:600}
+  .rk-meta{font-size:12px;color:var(--ik-ink3);margin-left:auto;font-variant-numeric:tabular-nums}
+
+  /* ---------- 周条 ---------- */
+  .rk-week{display:none;align-items:baseline;gap:8px;padding:0 0 10px;margin:0 0 2px;
+    border-bottom:1px solid var(--ik-rule);font-size:12px;color:var(--ik-ink3)}
+  .rk-week b{color:var(--ik-ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .rk-week em{margin-left:auto;font-style:normal;color:var(--ik-seal)}
+
+  /* ---------- 榜行 ---------- */
+  .rk-row{display:grid;grid-template-columns:48px minmax(0,1fr) 64px 64px 150px;
+    align-items:center;gap:14px;padding:11px 8px;border-bottom:1px solid var(--ik-rule2);font-size:13px}
+  .rk-row:last-child{border-bottom:0}
+  .rk-hd{padding:6px 8px;border-bottom:1px solid var(--ik-rule);font-size:11.5px;color:var(--ik-ink3);
+    letter-spacing:.04em}
+  .rk-hd span:nth-child(3),.rk-hd span:nth-child(4){text-align:right}
+  .rk-hd span:nth-child(5){padding-left:6px}
+  .rk-row.me{background:#f8f6ee;box-shadow:inset 2px 0 0 var(--ik-seal)}
+  .rk-no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    font-family:var(--ik-serif);font-size:14px;color:var(--ik-ink3);font-variant-numeric:tabular-nums}
+  .rk-no.g1{background:#f7efd9;border:1px solid #e2d3a4;color:#8a6a00;font-weight:700}
+  .rk-no.g2{background:#f2f3f4;border:1px solid #dadee2;color:#5f6873;font-weight:700}
+  .rk-no.g3{background:#f8efe9;border:1px solid #e7d4c7;color:#8d5b3a;font-weight:700}
+  .rk-stu{display:flex;align-items:center;gap:9px;min-width:0}
+  .rk-stu i{width:22px;height:22px;flex:0 0 22px;border:1px solid var(--ik-rule);border-radius:1px;
+    background:#fbfaf6;color:var(--ik-ink2);font-family:var(--ik-serif);font-size:12px;font-style:normal;
+    display:flex;align-items:center;justify-content:center}
+  .rk-stu b{font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rk-stu em{font-style:normal;font-size:10px;color:var(--ik-seal);border:1px solid #e2c3bf;
+    border-radius:1px;padding:0 4px;margin-left:2px}
+  .rk-n{font-variant-numeric:tabular-nums;text-align:right;font-size:14px;color:var(--ik-navy);font-weight:600}
+  .rk-n.mut{color:var(--ik-ink3);font-size:13px;font-weight:400}
+  .rk-cov{display:flex;align-items:center;gap:10px;padding-left:10px}
+  .rk-bar{flex:1;height:5px;background:#dfe2dc;display:block}
+  .rk-bar b{display:block;height:100%;background:var(--ik-navy);min-width:2px}
+  .rk-pc{font-size:11.5px;color:var(--ik-ink3);font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
+  .rk-mb{display:none;font-size:11.5px;color:var(--ik-ink3);font-variant-numeric:tabular-nums}
+  .rk-empty{padding:26px 0 24px;color:var(--ik-ink3);font-size:12.5px;text-align:center}
+  .rk-more{padding:10px 0 0;font-size:12px;color:var(--ik-ink3);text-align:center}
+
+  @media (max-width:700px){
+    .mine{gap:12px}
+    .mine .who .nm{font-size:17px}
+    .mine .sc b{font-size:24px}
+    .rk-row{grid-template-columns:30px minmax(0,1fr) 50px;grid-template-areas:"no stu n" ". cov cov";
+      row-gap:5px;gap:8px;padding:11px 8px}
+    .rk-hd{display:none}
+    .rk-no{grid-area:no;width:22px;height:22px;font-size:13px}
+    .rk-stu{grid-area:stu}
+    .rk-n{grid-area:n}
+    .rk-n.mut{display:none}
+    .rk-cov{grid-area:cov}
+    .rk-bar{display:none}
+    .rk-pc{display:none}
+    .rk-mb{display:inline}
+    .rk-meta{margin-left:0;width:100%}
+  }
 </style>
 </head>
 <body>
@@ -29,25 +93,34 @@
 
 <div class="page">
   <h1>排行榜</h1>
-  <p class="sub">按通过题数排名，同分看提交次数</p>
+  <p class="sub">按通过题数排名，同分看谁先通过</p>
 
   <section class="card mine">
-    <div class="av" id="av">同</div>
+    <div class="av" id="meAv">同</div>
     <div class="who">
       <div class="nm" id="meName">同学</div>
-      <div class="info" id="meInfo">已通过 0 题 · 覆盖 0%</div>
+      <div class="info" id="meInfo">正在读取榜单…</div>
     </div>
     <div class="sc">
-      <b id="meOk">0</b>
+      <b id="meOk">—</b>
       <span>通过题数</span>
     </div>
   </section>
 
-  <div class="gap"></div>
+  <div class="rk-top">
+    <div class="rk-tabs">
+      <button class="rk-tab on" type="button" data-scope="all">全部榜</button>
+      <button class="rk-tab" type="button" data-scope="week">本周榜</button>
+    </div>
+    <div class="rk-meta" id="rkMeta"></div>
+  </div>
 
   <section class="card">
-    <div class="hd"><b>总榜</b><span>筹备中</span></div>
-    <div class="empty">排行榜数据积累中，等参与的同学多了再公布。</div>
+    <div class="rk-week" id="rkWk"></div>
+    <div class="rk-row rk-hd">
+      <span>名次</span><span>学生</span><span id="hOk">通过</span><span>提交</span><span>覆盖</span>
+    </div>
+    <div id="rkBody"><div class="rk-empty">正在读取榜单…</div></div>
   </section>
 </div>
 
@@ -56,29 +129,209 @@
 <script src="data/catalog.js?v=20261127c"></script>
 <script src="auth.js?v=20261129a"></script>
 <script src="nav.js?v=20261129a"></script>
+<script src="study-rank.js?v=20261129d"></script>
 <script>
 (function () {
-  var C = window.CATALOG || { chapters: [] };
-  var ALL = [];
-  (C.chapters || []).forEach(function (g) {
-    (g.lessons || []).forEach(function (l) {
-      (l.problems || []).forEach(function (p) { ALL.push(p); });
+  var SR = window.StudyRank;
+  var TOTAL = SR.totalProblems();
+  var DATA = null;
+  var SCOPE = "all";
+  var ME = null;
+  var TOTAL_MAP = {};
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  }
+  function pct(n, d) { return d > 0 ? Math.round(n / d * 100) : 0; }
+  /* 覆盖率文字：做了题但不到 1% 时显示 <1%，别让人以为一题没做 */
+  function pctText(n, d) {
+    if (!d) return "0%";
+    var v = n / d * 100;
+    if (v > 0 && v < 1) return "<1%";
+    return Math.round(v) + "%";
+  }
+  function pctW(n, d) {
+    if (!d || !n) return 0;
+    var v = n / d * 100;
+    return v < 1.2 ? 1.2 : v;
+  }
+  function rankCls(n) { return n === 1 ? "g1" : n === 2 ? "g2" : n === 3 ? "g3" : ""; }
+
+  /* ---------- 我的卡 ---------- */
+  function paintMine() {
+    var av = document.getElementById("meAv");
+    var nm = document.getElementById("meName");
+    var info = document.getElementById("meInfo");
+    var okEl = document.getElementById("meOk");
+
+    if (!ME) {
+      av.textContent = "？";
+      nm.textContent = "未登录";
+      okEl.textContent = "—";
+      info.innerHTML = '登录后显示你的名次 · <a href="javascript:;" id="btnLogin">去登录</a>';
+      var b = document.getElementById("btnLogin");
+      if (b) b.onclick = function () { if (window.AuthGate) window.AuthGate.open({}); };
+      return;
+    }
+
+    av.textContent = String(ME.name || "同").slice(0, 1);
+    nm.textContent = ME.name || "同学";
+
+    var allMe = DATA && DATA.all && DATA.all.me;
+    var wkMe = DATA && DATA.week_rank && DATA.week_rank.me;
+    var okAll = allMe ? allMe.ok : 0;
+    okEl.textContent = String(okAll);
+
+    var bits = [];
+    if (allMe) bits.push("全部第 " + allMe.rank + " 名");
+    else bits.push("还没上榜");
+    if (wkMe) bits.push("本周第 " + wkMe.rank + " 名");
+    else bits.push("本周还没通过新题");
+    bits.push("覆盖 " + pctText(okAll, TOTAL));
+    info.textContent = bits.join(" · ");
+  }
+
+  /* ---------- 榜 ---------- */
+  function rowHtml(r) {
+    var ok = Number(r.ok) || 0;
+    var sub = Number(r.submits) || 0;
+    var totalOk = SCOPE === "all" ? ok : (TOTAL_MAP[r.name] != null ? TOTAL_MAP[r.name] : ok);
+    var covTxt = pctText(totalOk, TOTAL);
+    var covW = pctW(totalOk, TOTAL);
+    var me = ME && r.name === ME.name;
+    return '<div class="rk-row' + (me ? " me" : "") + '">'
+      + '<span class="rk-no ' + rankCls(r.rank) + '">' + r.rank + "</span>"
+      + '<span class="rk-stu"><i>' + esc(String(r.name).slice(0, 1)) + "</i><b>" + esc(r.name) + "</b>"
+      + (me ? "<em>我</em>" : "") + "</span>"
+      + '<span class="rk-n">' + ok + "</span>"
+      + '<span class="rk-n mut">' + sub + "</span>"
+      + '<span class="rk-cov"><i class="rk-bar"><b style="width:' + covW + '%"></b></i>'
+      + '<em class="rk-pc">' + covTxt + "</em>"
+      + '<span class="rk-mb">覆盖 ' + covTxt + " · 提交 " + sub + "</span></span>"
+      + "</div>";
+  }
+
+  function daysLeft(endStr) {
+    var end = new Date(endStr + "T23:59:59");
+    var now = new Date();
+    var d = Math.ceil((end - now) / 86400000);
+    if (!(d > 0)) return "今天截止";
+    if (d === 1) return "今天是本周最后一天";
+    return "还剩 " + d + " 天";
+  }
+
+  function paintList() {
+    var body = document.getElementById("rkBody");
+    var meta = document.getElementById("rkMeta");
+    var wk = document.getElementById("rkWk");
+    var hOk = document.getElementById("hOk");
+
+    hOk.textContent = SCOPE === "all" ? "通过" : "本周";
+    wk.style.display = SCOPE === "all" ? "none" : "flex";
+
+    if (!DATA) {
+      body.innerHTML = '<div class="rk-empty">正在读取榜单…</div>';
+      return;
+    }
+
+    var pack = SCOPE === "all" ? DATA.all : DATA.week_rank;
+    var rows = (pack && pack.rows) || [];
+
+    if (DATA.week) {
+      wk.innerHTML = '<b>本周 ' + esc(DATA.week.label) + "</b><em>" + esc(daysLeft(DATA.week.end)) + "</em>";
+    }
+
+    var now = new Date();
+    var hh = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+    meta.textContent = "共 " + (DATA.total_students || 0) + " 人 · " + rows.length + " 人上榜 · " + hh + " 更新";
+
+    if (!rows.length) {
+      body.innerHTML = SCOPE === "all"
+        ? '<div class="rk-empty">还没有人上榜，通过一题就自动记录</div>'
+        : '<div class="rk-empty">本周还没人通过新题，做一题就上榜</div>';
+      return;
+    }
+
+    var html = rows.slice(0, 100).map(rowHtml).join("");
+    if (rows.length > 100) {
+      html += '<div class="rk-more">只显示前 100 名</div>';
+    }
+    body.innerHTML = html;
+  }
+
+  function paint() {
+    paintMine();
+    paintList();
+  }
+
+  /* ---------- 取数 ---------- */
+  function load() {
+    var u = SR.user();
+    return SR.rank(u && u.token).then(function (d) {
+      if (!d || d.ok === false) throw new Error("bad");
+      DATA = d;
+      TOTAL_MAP = {};
+      (d.all.rows || []).forEach(function (r) { TOTAL_MAP[r.name] = r.ok; });
+      ME = u;
+      paint();
+
+      // 首次进榜：把本地历史进度补录一次（补录不进周榜）
+      if (u && SR.localPids().length) {
+        SR.importLocal().then(function (res) {
+          if (res && res.imported > 0) setTimeout(load, 120);
+        });
+      }
+    }).catch(function () {
+      DATA = null;
+      document.getElementById("rkBody").innerHTML =
+        '<div class="rk-empty">榜单暂时取不到，稍后刷新页面试试</div>';
+      document.getElementById("rkMeta").textContent = "";
+      paintMine();
+      if (!ME) {
+        document.getElementById("meInfo").textContent = "榜单服务连接失败";
+      }
+    });
+  }
+
+  /* ---------- 交互 ---------- */
+  var tabs = document.querySelectorAll(".rk-tab");
+  Array.prototype.forEach.call(tabs, function (btn) {
+    btn.onclick = function () {
+      SCOPE = btn.getAttribute("data-scope") || "all";
+      Array.prototype.forEach.call(tabs, function (b) { b.classList.toggle("on", b === btn); });
+      paintList();
+    };
   });
-  var done = new Set();
-  try { done = new Set(JSON.parse(localStorage.getItem('studypage.done') || '[]')); } catch (e) {}
-  var ok = ALL.filter(function (p) { return done.has('ybt' + p.pid); }).length;
 
-  var q = new URLSearchParams(location.search).get('name');
-  var nm = q || (window.lkCoin ? window.lkCoin.name() : '') || '同学';
+  /* ---------- 启动 ---------- */
+  function start() {
+    var A = window.AuthGate;
+    var booted = (A && A.boot) ? A.boot({ force: false }) : Promise.resolve(null);
+    Promise.resolve(booted).then(function () {
+      ME = SR.user();
+      paint();
+      SR.flush();
+      load();
+    }, function () {
+      ME = null;
+      load();
+    });
 
-  document.getElementById('meName').textContent = nm;
-  document.getElementById('av').textContent = nm.slice(0, 1);
-  document.getElementById('meOk').textContent = ok;
-  document.getElementById('meInfo').textContent =
-    '已通过 ' + ok + ' 题 · 覆盖 ' + (ALL.length ? Math.round(ok / ALL.length * 100) : 0) + '%';
+    if (A && A.onChange) {
+      A.onChange(function () {
+        var u = SR.user();
+        if ((u && u.name) !== (ME && ME.name)) {
+          ME = u;
+          load();
+        }
+      });
+    }
+  }
+
+  start();
 })();
 </script>
-<script>AuthGate.boot({ force: false });</script>
 </body>
 </html>
