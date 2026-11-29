@@ -445,7 +445,7 @@
 <body>
 
 <div class="topbar">
-  <button class="home" id="btnHome" title="回到题单">← 题单</button>
+  <button class="home" id="btnHome" title="返回上一页（回到原来的位置）">← 返回</button>
   <span class="crumb" id="crumb">题单：C++ 入门 › <b>1-1 A+B 问题</b></span>
   <div class="right">
     <button class="coin" id="btnCoin">🪙 128</button>
@@ -3074,10 +3074,13 @@ function openLib(group) {
 function closeLib() { libView.classList.remove('on'); }
 
 /* ---------- 站级按钮 ---------- */
-/* ← 题库：优先跳到第一张题单（题单.html），没有兄弟页面时才退回本页的题库视图 */
+/* ← 返回：有来源页就后退一页（上一页停在原来的位置），没有来源才回题单页 */
 document.getElementById('btnHome').onclick = () => {
-  if (NAV.setlist) location.href = NAV.setlist;
-  else openLib();
+  const ref = document.referrer || '';
+  const dir = location.href.replace(/[^/]*$/, '');   /* 本页所在目录，本机 file:// 与线上都适用 */
+  const fromSelf = !!ref && (ref.indexOf(dir) === 0 || ref.indexOf(location.origin + '/') === 0);
+  if (fromSelf && history.length > 1) { history.back(); return; }
+  goPage(NAV.setlist, '线上副本没有题单页');
 };
 document.getElementById('btnCoin').onclick = () => notReady('金币系统还没接通');
 document.getElementById('btnGame').onclick = () => goPage(NAV.game, '游戏资源只在本机，线上副本打不开');
