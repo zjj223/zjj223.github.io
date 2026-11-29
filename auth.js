@@ -171,8 +171,9 @@ window.AuthGate = (function () {
       const res = await rpc("auth_staff", { p_token: tok });
       if (res && res.ok) {
         const isT = res.role === "root" || res.role === "admin" || res.role === "teacher";
-        if (!!isT !== (user && user.role === "teacher")) {
-          user = { name: name, token: tok, role: isT ? "teacher" : "student", exp: user ? user.exp : Date.now() + TTL };
+        /* 角色仍是学生：进游戏走自己的存档；只在门票上打个 staff 标记，身份卡据此多出「教师工作台」 */
+        if (!!(user && user.staff) !== !!isT || !user || user.role !== "student") {
+          user = { name: name, token: tok, role: "student", staff: !!isT, exp: user ? user.exp : Date.now() + TTL };
           persist(user);
           syncNickname(name, user.role);
           emit();
