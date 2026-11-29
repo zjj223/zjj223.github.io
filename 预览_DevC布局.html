@@ -438,6 +438,14 @@
 .lib-table tbody tr:hover .lib-go{color:#17265A}
 .lib-empty{padding:46px 0; text-align:center; color:#8D939E; font-size:12.5px}
 .lib-foot{display:flex; justify-content:space-between; padding:10px 4px; font-size:12px; color:#8D939E}
+/* 题面里的表格与图片：原来裸排，加一层轻框 */
+#pBody table{border-collapse:collapse; margin:10px 0 14px; font-size:12.5px; max-width:100%}
+#pBody th,#pBody td{border:1px solid #ddd8cb; padding:4px 10px; text-align:center; line-height:1.6}
+#pBody th{background:#f6f3ea; font-weight:600}
+#pBody img{max-width:100%; height:auto; margin:6px 0}
+#pBody pre{background:#f7f6f2; border:1px solid #e6e2d8; border-radius:4px; padding:8px 10px; overflow:auto; font-size:12.5px}
+#pBody code{font-family:ui-monospace,Consolas,monospace; font-size:12.5px; background:#f3f1ea; padding:1px 4px; border-radius:3px}
+#pBody pre code{background:none; padding:0}
 </style>
 <link rel="stylesheet" href="auth.css?v=20261129a">
 <script src="auth.js?v=20261129a"></script>
@@ -610,9 +618,19 @@ int main(){
 /* 题面里有 $...$ 数学式，装了 MathJax 就顺手渲染；加载不到时退回原样文本 */
 window.MathJax = { tex:{ inlineMath:[['$','$']], displayMath:[['$$','$$']] }, options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
 </script>
-<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<!-- MathJax 按需加载：题面含 $ 时才注入 assets/vendor/mathjax/tex-svg.js（见 loadMathJax） -->
 <script src="data/ybt.js"></script>
-<script src="data/pset.js"></script>
+<script>
+/* 题面数据：默认只加载索引（约 90 KB），点题时按需拉一片；?pset=full 退回全量 */
+(function () {
+  var full = /[?&]pset=full/.test(location.search);
+  var v = '20261129a';
+  document.write(full
+    ? '<script src="data/pset.js"><\/script>'
+    : '<script src="problems/data/pset-index.js?v=' + v + '"><\/script>' +
+      '<script src="problems/body.js?v=' + v + '"><\/script>');
+})();
+</script>
 <script src="data/erwei.js?v=20261129a"></script>
 <script src="study-rank.js?v=20261129d"></script>
 <script>
@@ -959,8 +977,9 @@ function highlight(src) {
                'using','namespace','true','false','sizeof','public','private','protected','static','new','delete','this'];
   s = s.replace(new RegExp('\\b(' + kws.join('|') + ')\\b', 'g'), (m) => stash('<span class="tok-key">' + m + '</span>'));
   s = s.replace(/(?<!\u0000)\b\d+\b(?!\u0000)/g, (m) => stash('<span class="tok-num">' + m + '</span>'));
-  // 符号：Dev-C++ 把符号标红
-  s = s.replace(/(?<!\u0000)(&amp;&amp;|&lt;&lt;|&gt;&gt;|&lt;=|&gt;=|==|!=|\+\+|--|\|\||&lt;|&gt;|&amp;|[{}();,=+\-*\/%!|])/g,
+  // 符号：Dev-C++ 把符号标红（这里不能排除"前一个字符是占位符"的情况，
+  // 否则紧跟在数字后面的 } , ) 这些符号会因为前面是占位符而漏掉着色）
+  s = s.replace(/(&amp;&amp;|&lt;&lt;|&gt;&gt;|&lt;=|&gt;=|==|!=|\+\+|--|\|\||&lt;|&gt;|&amp;|[{}();,=+\-*\/%!|])/g,
     (m) => stash('<span class="tok-sym">' + m + '</span>'));
 
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => store[+i]);
@@ -1319,6 +1338,7 @@ async function doCompile() {
   logBody.innerHTML = compileHtml;
   if (typeof setState === 'function') setState('编译中...');
 
+  await ensureBody(CURRENT);
   const sample = (CURRENT && CURRENT.samples && CURRENT.samples[0]) ? CURRENT.samples[0] : { in: '', out: '' };
   const res = await callJudge(src, sample.in);
   lastJudge = res;
@@ -1414,7 +1434,8 @@ document.getElementById('tbRunAll').onclick = doBuildRun;
 /* =========================================================
    4. 左栏按钮 / 分隔条
    ========================================================= */
-document.getElementById('btnSample').onclick = () => {
+document.getElementById('btnSample').onclick = async () => {
+  await ensureBody(CURRENT);
   const s = (CURRENT.samples && CURRENT.samples[0]) ? CURRENT.samples[0] : { in: '', out: '' };
   compileHtml = '<span class="dim">// 已导入样例输入: ' + esc(s.in).replace(/\n/g, ' ⏎ ') + '</span>';
   setOutTab('compile');
@@ -1427,6 +1448,7 @@ document.getElementById('btnSubmit').onclick = async () => {
   const v = document.getElementById('verdict');
   const btn = document.getElementById('btnSubmit');
   const src = ta.value;
+  await ensureBody(CURRENT);
   const sample = (CURRENT && CURRENT.samples && CURRENT.samples[0]) ? CURRENT.samples[0] : { in: '', out: '' };
   if (btn) btn.disabled = true;
   v.classList.add('on');
@@ -2838,22 +2860,116 @@ function markDone(id) {
   } catch (e) {}
 }
 
-function renderProblem(id) {
-  const p = PROBLEMS[id] || PROBLEMS.p1001;
-  CURRENT = p;
+/* 题面 HTML 白名单清洗：保留表格/代码/图片/上下标，去掉脚本、事件与危险属性 */
+const OK_TAG = new Set(['code', 'pre', 'b', 'i', 'u', 's', 'sup', 'sub', 'br', 'p', 'span', 'table', 'tbody', 'thead', 'tr', 'td', 'th', 'img', 'font', 'ul', 'ol', 'li', 'blockquote', 'hr', 'h1', 'h2', 'h3', 'h4', 'div']);
+const OK_ATTR = new Set(['src', 'alt', 'width', 'height', 'colspan', 'rowspan', 'align', 'class', 'style', 'href']);
+function cleanHtml(html) {
+  if (!html) return '';
+  const doc = new DOMParser().parseFromString('<div id="pr">' + html + '</div>', 'text/html');
+  const root = doc.getElementById('pr');
+  const walk = (node) => {
+    Array.from(node.children).forEach((el) => {
+      walk(el);
+      if (!OK_TAG.has(el.tagName.toLowerCase())) { el.replaceWith(...Array.from(el.childNodes)); return; }
+      Array.from(el.attributes).forEach((a) => {
+        const n = a.name.toLowerCase();
+        const bad = !OK_ATTR.has(n)
+          || (n === 'href' && !/^https?:/i.test(a.value))
+          || (n === 'src' && /^\s*javascript:/i.test(a.value))
+          || (n === 'style' && /expression|javascript:/i.test(a.value));
+        if (bad) el.removeAttribute(a.name);
+      });
+    });
+  };
+  walk(root);
+  return root.innerHTML;
+}
+function psetBodyHtml(f) {
+  return '<h3>题目描述</h3><p>' + (f.desc || '（暂无题面）') + '</p>' +
+    '<h3>输入格式</h3><p>' + (f.hin || '无') + '</p>' +
+    '<h3>输出格式</h3><p>' + (f.hout || '无') + '</p>';
+}
+function loadMathJax() {
+  if (window.__mjax) return window.__mjax;
+  window.__mjax = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'assets/vendor/mathjax/tex-svg.js?v=20261129a';
+    s.async = true;
+    s.onload = () => {
+      const M = window.MathJax;
+      if (M && M.startup && M.startup.promise) M.startup.promise.then(resolve).catch(resolve);
+      else resolve();
+    };
+    s.onerror = () => reject(new Error('mathjax load failed'));
+    document.head.appendChild(s);
+  });
+  return window.__mjax;
+}
+function typeset(el) {
+  if (!el) return;
+  const run = () => {
+    try { const M = window.MathJax; if (M && M.typesetPromise) M.typesetPromise([el]).catch(() => {}); } catch (e) {}
+  };
+  const M = window.MathJax;
+  if (M && M.typesetPromise) {
+    if (M.startup && M.startup.promise) M.startup.promise.then(run).catch(() => {});
+    else run();
+    return;
+  }
+  loadMathJax().then(run).catch(() => {});
+}
+function paintBody(p) {
+  const el = document.getElementById('pBody');
+  if (p.clean == null) p.clean = cleanHtml(p.body || '');
+  el.innerHTML = p.clean + sampleBlock(p.samples || []);
+  if (p.clean.indexOf('$') >= 0) typeset(el);
+}
+function paintMeta(p) {
   document.getElementById('pTitle').textContent = p.title;
   document.getElementById('pMeta').innerHTML =
     '<span>提交 ' + p.sub + '</span><span>通过 ' + p.ac + '</span>' +
     '<span>时间限制 ' + p.time + '</span><span>内存限制 ' + p.mem + '</span>' +
     '<span class="tag">' + p.tag + '</span>' + (p.srcNote ? '<span>' + p.srcNote + '</span>' : '');
-  document.getElementById('pBody').innerHTML = p.body + sampleBlock(p.samples);
-  if (window.MathJax && window.MathJax.typesetPromise) {
-    window.MathJax.typesetPromise([document.getElementById('pBody')]).catch(() => {});
-  }
+  document.title = p.title + ' - 编程练习';
   const crumb = document.querySelector('.topbar .crumb');
   if (crumb) {
     crumb.innerHTML = '题单：<span class="grp" data-group="' + p.group + '">' + p.group +
       '</span> › <b>' + p.title + '</b>';
+  }
+}
+/* 懒加载题的题面兜底：编译/提交/导入样例前确保 samples 已就位 */
+async function ensureBody(p) {
+  if (!p || !p.lazy || p.body) return;
+  try {
+    const f = await LK.problems.loadProblemBody(p.ybt);
+    p.body = psetBodyHtml(f);
+    p.samples = [{ in: (f.sin || '（无输入）'), out: (f.sout || '（无输出）') }];
+    p.clean = null;
+    if (CURRENT === p) paintBody(p);
+  } catch (e) {}
+}
+
+function renderProblem(id) {
+  const p = PROBLEMS[id] || PROBLEMS.p1001;
+  CURRENT = p;
+  paintMeta(p);
+  const bodyEl = document.getElementById('pBody');
+  if (p.lazy && !p.body) {
+    bodyEl.innerHTML = '<div style="padding:26px 2px;color:#8a8a8a">题面加载中…</div>';
+    LK.problems.loadProblemBody(p.ybt)
+      .then((f) => {
+        if (PROBLEMS[id] !== p) return;   /* 已切到别的题，丢弃晚到的结果 */
+        p.body = psetBodyHtml(f);
+        p.samples = [{ in: (f.sin || '（无输入）'), out: (f.sout || '（无输出）') }];
+        p.clean = null;
+        paintBody(p);
+      })
+      .catch(() => {
+        if (PROBLEMS[id] !== p) return;
+        bodyEl.innerHTML = '<div style="padding:26px 2px;color:#b45309">题面加载失败，刷新重试。</div>';
+      });
+  } else {
+    paintBody(p);
   }
   if (typeof ta !== 'undefined' && ta) {
     ta.value = STARTER;
@@ -2861,7 +2977,6 @@ function renderProblem(id) {
     repaint();
   }
   if (p.ybt) { try { localStorage.setItem('studypage.last', 'ybt' + p.ybt); } catch (e) {} }
-  document.title = p.title + ' - 编程练习';
 }
 
 document.getElementById('pBody').addEventListener('click', (e) => {
@@ -2954,30 +3069,57 @@ const YBT_LESSON_NAME = {};
 })();
 
 (function mergePSET() {
-  const P = window.PSET;
-  if (!P) return;
   const fmtNum = (n) => (n >= 10000 ? (n / 10000).toFixed(2).replace(/\.?0+$/, '') + '万' : String(n));
-  Object.keys(P).forEach((pid) => {
-    const p = P[pid];
-    const key = 'ybt' + pid;
+  const P = window.PSET;
+  /* 老路径：?pset=full 加载了全量 pset.js，题面现成 */
+  if (P) {
+    Object.keys(P).forEach((pid) => {
+      const p = P[pid];
+      const key = 'ybt' + pid;
+      if (PROBLEMS[key]) return;
+      PROBLEMS[key] = {
+        title: pid + ' ' + p.title,
+        group: p.group || '未分类',
+        tag: '入门',
+        time: (p.time / 1000).toFixed(2) + 's',
+        mem: Math.round(p.mem / 1024) + 'MB',
+        sub: fmtNum(p.sub), ac: fmtNum(p.ac),
+        body: '<h3>题目描述</h3><p>' + (p.desc || '（暂无题面）') + '</p>' +
+              '<h3>输入格式</h3><p>' + (p.hin || '无') + '</p>' +
+              '<h3>输出格式</h3><p>' + (p.hout || '无') + '</p>',
+        samples: [{ in: (p.sin || '（无输入）'), out: (p.sout || '（无输出）') }],
+        tip: '',
+        srcNote: '',
+        ybt: +pid
+      };
+      LIB_TAG[key] = [p.group || '', /【例/.test(p.title) ? '例题' : '练习'];
+      LIB_RATE[key] = p.sub ? Math.round(p.ac / p.sub * 100) : 60;
+    });
+    return;
+  }
+  /* 新路径：只建壳（标题/元信息），题面点开再按需拉分片 */
+  const IDX = window.PSET_INDEX, G = window.PSET_GROUP || [];
+  if (!IDX) return;
+  Object.keys(IDX).forEach((pid) => {
+    const row = IDX[pid], key = 'ybt' + pid;
     if (PROBLEMS[key]) return;
+    const g = G[row[2]] || '未分类';
     PROBLEMS[key] = {
-      title: pid + ' ' + p.title,
-      group: p.group || '未分类',
+      title: pid + ' ' + row[0],
+      group: g,
       tag: '入门',
-      time: (p.time / 1000).toFixed(2) + 's',
-      mem: Math.round(p.mem / 1024) + 'MB',
-      sub: fmtNum(p.sub), ac: fmtNum(p.ac),
-      body: '<h3>题目描述</h3><p>' + (p.desc || '（暂无题面）') + '</p>' +
-            '<h3>输入格式</h3><p>' + (p.hin || '无') + '</p>' +
-            '<h3>输出格式</h3><p>' + (p.hout || '无') + '</p>',
-      samples: [{ in: (p.sin || '（无输入）'), out: (p.sout || '（无输出）') }],
+      time: (row[3] / 1000).toFixed(2) + 's',
+      mem: Math.round(row[4] / 1024) + 'MB',
+      sub: fmtNum(row[6]), ac: fmtNum(row[5]),
+      body: '',
+      samples: [],
+      lazy: true,
       tip: '',
       srcNote: '',
       ybt: +pid
     };
-    LIB_TAG[key] = [p.group || '', /【例/.test(p.title) ? '例题' : '练习'];
-    LIB_RATE[key] = p.sub ? Math.round(p.ac / p.sub * 100) : 60;
+    LIB_TAG[key] = [g, /【例/.test(row[0]) ? '例题' : '练习'];
+    LIB_RATE[key] = row[6] ? Math.round(row[5] / row[6] * 100) : 60;
   });
 })();
 
