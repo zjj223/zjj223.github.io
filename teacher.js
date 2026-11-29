@@ -47,7 +47,7 @@
     } catch (e) {
       /* 新接口没部署：先用门票自带的角色兜底 */
     }
-    if (user.role === "teacher") {
+    if (user.role === "teacher" || user.staff) {
       $("twWho").innerHTML = esc(user.name) + " · 教师";
       return true;
     }
