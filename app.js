@@ -5890,6 +5890,13 @@
         const who = (window.AuthGate && window.AuthGate.user() && window.AuthGate.user().name) || "学生";
         ensureGuestProfile(who);
       }
+      // 登录态 + 本机有存档但没选中：直接进上次玩的角色，不再停在"请选择或新建角色"
+      if (state.profiles && state.profiles.length && !getActiveProfile()) {
+        let last = null;
+        try { last = localStorage.getItem("carlosia:lastProfile"); } catch (e) {}
+        const hit = state.profiles.find((x) => x.id === last) || state.profiles[0];
+        if (hit) { state.selectedId = hit.id; saveState("已自动选中角色"); }
+      }
 
 
 
@@ -11947,12 +11954,8 @@
 
     if (studentTeacherBox) {
 
-
-
       studentTeacherBox.style.display = "none";
-
-
-
+      studentTeacherBox.hidden = true;
     }
 
 
@@ -21966,7 +21969,7 @@
 
 
 
-    els.teacherLogin.hidden = teacherUnlocked;
+    els.teacherLogin.hidden = true;
 
 
 
