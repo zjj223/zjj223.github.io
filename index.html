@@ -14,7 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>俊杰侃信奥</title>
     <link rel="stylesheet" href="./styles.css?v=20261127b" />
-    <link rel="stylesheet" href="./auth.css?v=20261128c" />
+    <link rel="stylesheet" href="./auth.css?v=20261129a" />
     <style>
       /* R007 开机帘：大陆实景底图 + 精细读取窗（不用纯蓝背景） */
       #bootSplash{position:fixed;inset:0;z-index:500;overflow:hidden;background:#181410;display:flex;align-items:center;justify-content:center;padding:20px;
@@ -90,6 +90,9 @@
         .bs-title{font-size:18px;letter-spacing:2px}
         .bs-emblem{width:84px;height:84px}
       }
+      /* 教师入口：只给 staff 显示，按钮统一样式 */
+      .teacher-open{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:2px}
+      #teacherPanel[hidden], #teacherLogin[hidden], .teacher-controls[hidden]{display:none!important}
     </style>
   </head>
   <body>
@@ -427,12 +430,12 @@
           </div>
         </section>
 
-        <aside class="panel teacher-panel" aria-labelledby="teacherTitle">
+        <aside class="panel teacher-panel" id="teacherPanel" aria-labelledby="teacherTitle" hidden>
           <div class="panel-heading">
-            <h2 id="teacherTitle">后台管理</h2>
+            <h2 id="teacherTitle">教师入口</h2>
           </div>
 
-          <form id="teacherLogin" class="teacher-login">
+          <form id="teacherLogin" class="teacher-login" hidden>
             <label class="field">
               <span>权限码</span>
               <input id="teacherKey" type="password" autocomplete="off" placeholder="输入权限码" />
@@ -442,6 +445,8 @@
               进入后台
             </button>
           </form>
+
+          <a class="secondary-button teacher-open" href="教师工作台.html">打开教师工作台</a>
 
           <div id="teacherControls" class="teacher-controls" hidden>
             <div class="teacher-roster-head">
@@ -816,8 +821,8 @@
 
     <script src="./assets/vendor/supabase.js?v=20261126i"></script>
     <script src="./data/petConfig.js?v=20261127a"></script>
-    <script src="./auth.js?v=20261128c"></script>
-    <script src="./app.js?v=20261128b"></script>
+    <script src="./auth.js?v=20261129a"></script>
+    <script src="./app.js?v=20261129a"></script>
     <script>AuthGate.boot({ force: false });</script>
     <script>
       (function () {
